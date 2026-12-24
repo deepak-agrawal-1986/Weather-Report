@@ -2,6 +2,7 @@ const SEARCH_URL = "https://geocoding-api.open-meteo.com/v1/search";
 const FORECAST_URL = "https://api.open-meteo.com/v1/forecast";
 const STORAGE_KEY = "weather-report:last";
 const TIMEOUT_MS = 10000;
+const SUGGEST_DELAY_MS = 250;
 
 // WMO weather codes, as documented at https://open-meteo.com/en/docs
 const WEATHER = {
@@ -51,6 +52,14 @@ const $ = (id) => document.getElementById(id);
 
 // Each search gets a number, so a slow answer to an old search is ignored.
 let latestRequest = 0;
+
+// The place chosen from a list, so that searching again for the same text keeps it.
+let picked = null;
+
+let suggestTimer;
+let latestSuggest = 0;
+let suggestions = [];
+let activeSuggestion = -1;
 
 const countryNames = new Intl.DisplayNames("en", { type: "region" });
 
@@ -182,14 +191,64 @@ function renderOthers(places, shown) {
   $("matches").replaceChildren(...others.map((place) => {
     const button = element("button", "", placeLabel(place));
     button.type = "button";
-    button.addEventListener("click", () => {
-      $("city").value = place.name;
-      show(async () => ({ place, places }));
-    });
+    button.addEventListener("click", () => pick(place, places));
     const item = element("li");
     item.append(button);
     return item;
   }));
+}
+
+function pick(place, places) {
+  closeSuggestions();
+  $("city").value = place.name;
+  picked = { place, places };
+  show(async () => picked);
+}
+
+function closeSuggestions() {
+  clearTimeout(suggestTimer);
+  latestSuggest++;
+  suggestions = [];
+  activeSuggestion = -1;
+  $("suggestions").hidden = true;
+  $("suggestions").replaceChildren();
+  $("city").setAttribute("aria-expanded", "false");
+  $("city").removeAttribute("aria-activedescendant");
+}
+
+function setActiveSuggestion(index) {
+  activeSuggestion = index;
+  [...$("suggestions").children].forEach((option, i) => {
+    option.setAttribute("aria-selected", String(i === index));
+    if (i === index) {
+      $("city").setAttribute("aria-activedescendant", option.id);
+      option.scrollIntoView({ block: "nearest" });
+    }
+  });
+}
+
+function renderSuggestions(places) {
+  suggestions = places;
+  $("suggestions").replaceChildren(...places.map((place, i) => {
+    const option = element("li", "", placeLabel(place));
+    option.id = `suggestion-${i}`;
+    option.setAttribute("role", "option");
+    option.setAttribute("aria-selected", "false");
+    option.addEventListener("click", () => pick(place, places));
+    return option;
+  }));
+  $("suggestions").hidden = false;
+  $("city").setAttribute("aria-expanded", "true");
+}
+
+async function suggest(name) {
+  const request = latestSuggest;
+  try {
+    const places = await findPlaces(name, $("country").value);
+    if (request === latestSuggest) renderSuggestions(places);
+  } catch {
+    // Suggestions are optional. Submitting the form reports any problem.
+  }
 }
 
 function saveLast({ name, admin1, country, latitude, longitude }) {
@@ -252,10 +311,42 @@ fillCountries();
 // A city from the previous country would rarely be found in the new one.
 $("country").addEventListener("change", () => {
   $("city").value = "";
+  picked = null;
+  closeSuggestions();
 });
+
+$("city").addEventListener("input", () => {
+  picked = null;
+  closeSuggestions();
+  const name = $("city").value.trim();
+  if (name.length >= 2) suggestTimer = setTimeout(suggest, SUGGEST_DELAY_MS, name);
+});
+
+$("city").addEventListener("keydown", (event) => {
+  if (!suggestions.length || event.isComposing) return;
+  const count = suggestions.length;
+  if (event.key === "ArrowDown") {
+    setActiveSuggestion((activeSuggestion + 1) % count);
+  } else if (event.key === "ArrowUp") {
+    setActiveSuggestion(activeSuggestion <= 0 ? count - 1 : activeSuggestion - 1);
+  } else if (event.key === "Enter" && activeSuggestion >= 0) {
+    pick(suggestions[activeSuggestion], suggestions);
+  } else if (event.key === "Escape") {
+    closeSuggestions();
+  } else {
+    return;
+  }
+  event.preventDefault();
+});
+
+$("city").addEventListener("blur", closeSuggestions);
+
+// Keep the focus in the city box, so that its blur doesn't close the list before the click.
+$("suggestions").addEventListener("mousedown", (event) => event.preventDefault());
 
 $("search").addEventListener("submit", (event) => {
   event.preventDefault();
+  closeSuggestions();
   const country = $("country").value;
   const city = $("city").value.trim();
   if (!city && !country) {
@@ -266,6 +357,7 @@ $("search").addEventListener("submit", (event) => {
   }
   show(async () => {
     if (!city) return { place: capitalOf(country), places: [] };
+    if (picked) return picked;
     const places = await findPlaces(city, country);
     return { place: places[0], places };
   });
@@ -275,5 +367,6 @@ const last = loadLast();
 if (last) {
   $("country").value = last.country;
   $("city").value = last.city;
+  if (last.city) picked = { place: last.place, places: [] };
   show(async () => ({ place: last.place, places: [] }));
 }
