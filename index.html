@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Current weather and a 7-day forecast for any city.">
+  <title>Weather Report</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header>
+    <h1>Weather Report</h1>
+    <form id="search" role="search">
+      <label for="city">City or postal code</label>
+      <div class="field">
+        <input id="city" name="city" type="search" autocomplete="off" required minlength="2" maxlength="100">
+        <button type="submit">Show forecast</button>
+      </div>
+    </form>
+  </header>
+
+  <main>
+    <p id="status" role="status">Search for a city to see its forecast.</p>
+
+    <div id="report" hidden>
+      <section aria-labelledby="place">
+        <h2 id="place"></h2>
+        <p id="updated"></p>
+        <div class="now">
+          <span id="now-icon" class="icon"></span>
+          <span id="now-temp"></span>
+          <span id="now-text"></span>
+        </div>
+        <dl id="facts"></dl>
+      </section>
+
+      <section aria-labelledby="week">
+        <h2 id="week">Next 7 days</h2>
+        <ol id="days"></ol>
+      </section>
+
+      <section id="others" aria-labelledby="others-title" hidden>
+        <h2 id="others-title">Looking for a different place?</h2>
+        <ul id="matches"></ul>
+      </section>
+    </div>
+  </main>
+
+  <footer>
+    <a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a>
+    (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>).
+    Place names from <a href="https://www.geonames.org/">GeoNames</a>.
+  </footer>
+</body>
+</html>
