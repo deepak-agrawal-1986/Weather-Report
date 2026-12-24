@@ -34,7 +34,8 @@ A cloud environment has to allow both hosts before live requests work.
 - Forecast dates are local to the place, not to the visitor. Format them as UTC, as `renderDays` does, or weekdays shift.
 - Forecast values can be `null`. Use `degrees` and `measure`, which show a dash.
 - Keep the `latestRequest` check in `show`, so a slow old search can't replace a newer one. `latestSuggest` does the same for suggestions.
-- Suggestions call the city search as people type. Keep the delay before each call, because calls count toward the daily limit.
+- Suggestions call the city search as people type. Keep the delay before each call, because calls count toward the daily limit. With two letters the search only finds exact names, so an empty answer is normal.
+- When you change `app.js`, `countries.js` or `style.css`, raise the `?v=` number on all three links in `index.html`. GitHub Pages lets browsers keep files for 10 minutes, and a new page with an old script breaks.
 
 ## Check before you finish
 

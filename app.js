@@ -212,6 +212,7 @@ function closeSuggestions() {
   activeSuggestion = -1;
   $("suggestions").hidden = true;
   $("suggestions").replaceChildren();
+  $("suggest-note").textContent = "";
   $("city").setAttribute("aria-expanded", "false");
   $("city").removeAttribute("aria-activedescendant");
 }
@@ -246,8 +247,11 @@ async function suggest(name) {
   try {
     const places = await findPlaces(name, $("country").value);
     if (request === latestSuggest) renderSuggestions(places);
-  } catch {
-    // Suggestions are optional. Submitting the form reports any problem.
+  } catch (error) {
+    if (request !== latestSuggest) return;
+    $("suggest-note").textContent = error instanceof NotFoundError
+      ? "No matches yet. Keep typing."
+      : "Suggestions couldn’t be loaded.";
   }
 }
 
@@ -323,6 +327,12 @@ $("city").addEventListener("input", () => {
 });
 
 $("city").addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && (suggestions.length || $("suggest-note").textContent)) {
+    closeSuggestions();
+    // Browsers clear a search box on Escape. Keep the text while there is a list to close.
+    event.preventDefault();
+    return;
+  }
   if (!suggestions.length || event.isComposing) return;
   const count = suggestions.length;
   if (event.key === "ArrowDown") {
@@ -331,8 +341,6 @@ $("city").addEventListener("keydown", (event) => {
     setActiveSuggestion(activeSuggestion <= 0 ? count - 1 : activeSuggestion - 1);
   } else if (event.key === "Enter" && activeSuggestion >= 0) {
     pick(suggestions[activeSuggestion], suggestions);
-  } else if (event.key === "Escape") {
-    closeSuggestions();
   } else {
     return;
   }
