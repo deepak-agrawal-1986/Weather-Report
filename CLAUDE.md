@@ -13,7 +13,7 @@ Open <http://localhost:8000>. There is no test suite or linter, so check changes
 ## Files
 
 - `index.html`: the page structure. `app.js` fills in the elements by `id`.
-- `app.js`: city search, forecast request, rendering, and the WMO weather code table with its icons.
+- `app.js`: city search and suggestions, forecast request, rendering, and the WMO weather code table with its icons.
 - `countries.js`: the country list, with each capital and its location. A country with no city entered shows its capital. Country names come from the browser (`Intl.DisplayNames`).
 - `style.css`: light and dark colors are variables at the top. The phone layout is the media query at the end.
 
@@ -33,7 +33,8 @@ A cloud environment has to allow both hosts before live requests work.
 - Put API text on the page with `textContent`, never `innerHTML`. `setIcon` uses `innerHTML` only for the constants in `ICONS`.
 - Forecast dates are local to the place, not to the visitor. Format them as UTC, as `renderDays` does, or weekdays shift.
 - Forecast values can be `null`. Use `degrees` and `measure`, which show a dash.
-- Keep the `latestRequest` check in `show`, so a slow old search can't replace a newer one.
+- Keep the `latestRequest` check in `show`, so a slow old search can't replace a newer one. `latestSuggest` does the same for suggestions.
+- Suggestions call the city search as people type. Keep the delay before each call, because calls count toward the daily limit.
 
 ## Check before you finish
 
@@ -42,6 +43,7 @@ Look at the page at about 360px and 900px wide, in light and dark mode, and try:
 - a country with no city (India shows New Delhi)
 - a city in the wrong country (Mumbai in Japan)
 - a city with several matches (London), then one of the other matches
+- suggestions for "lon": choose one with the mouse, then with the arrow keys and Enter, and close the list with Escape
 - a name that doesn't exist (Zzzzqqq)
 - a failed request, for example with the network turned off in the browser's developer tools
 - a reload, which should show the last country and city again
