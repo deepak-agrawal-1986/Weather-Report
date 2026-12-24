@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Current weather and a 7-day forecast for any country or city.">
   <title>Weather Report</title>
-  <link rel="stylesheet" href="style.css">
-  <script src="countries.js" defer></script>
-  <script src="app.js" defer></script>
+  <link rel="stylesheet" href="style.css?v=3">
+  <script src="countries.js?v=3" defer></script>
+  <script src="app.js?v=3" defer></script>
 </head>
 <body>
   <header>
@@ -24,6 +24,7 @@
         <input id="city" name="city" type="search" autocomplete="off" minlength="2" maxlength="100" aria-describedby="hint"
           role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="suggestions">
         <ul id="suggestions" role="listbox" aria-label="Matching places" hidden></ul>
+        <p id="suggest-note" role="status"></p>
       </div>
       <button type="submit">Show forecast</button>
       <p id="hint">Leave the city empty to see the country’s capital.</p>
