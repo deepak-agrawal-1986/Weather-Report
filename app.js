@@ -1,6 +1,6 @@
 const SEARCH_URL = "https://geocoding-api.open-meteo.com/v1/search";
 const FORECAST_URL = "https://api.open-meteo.com/v1/forecast";
-const STORAGE_KEY = "weather-report:place";
+const STORAGE_KEY = "weather-report:last";
 const TIMEOUT_MS = 10000;
 
 // WMO weather codes, as documented at https://open-meteo.com/en/docs
@@ -52,6 +52,8 @@ const $ = (id) => document.getElementById(id);
 // Each search gets a number, so a slow answer to an old search is ignored.
 let latestRequest = 0;
 
+const countryNames = new Intl.DisplayNames("en", { type: "region" });
+
 class NotFoundError extends Error {}
 
 function element(tag, className, text) {
@@ -91,10 +93,20 @@ async function getJson(url, params) {
   return response.json();
 }
 
-async function findPlaces(name) {
-  const data = await getJson(SEARCH_URL, { name, count: 6, language: "en" });
-  if (!data.results?.length) throw new NotFoundError(name);
+async function findPlaces(name, country) {
+  const params = { name, count: 6, language: "en" };
+  if (country) params.countryCode = country;
+  const data = await getJson(SEARCH_URL, params);
+  if (!data.results?.length) {
+    const where = country ? ` in ${countryNames.of(country)}` : "";
+    throw new NotFoundError(`No place called “${name}” was found${where}. Check the spelling, or try a larger city nearby.`);
+  }
   return data.results;
+}
+
+function capitalOf(country) {
+  const [name, latitude, longitude] = CAPITALS[country];
+  return { name, country: countryNames.of(country), latitude, longitude };
 }
 
 function getForecast(place) {
@@ -180,20 +192,32 @@ function renderOthers(places, shown) {
   }));
 }
 
-function savePlace({ id, name, admin1, country, latitude, longitude }) {
+function saveLast({ name, admin1, country, latitude, longitude }) {
+  const last = {
+    place: { name, admin1, country, latitude, longitude },
+    country: $("country").value,
+    city: $("city").value,
+  };
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ id, name, admin1, country, latitude, longitude }));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(last));
   } catch {
     // Storage can be blocked. The page works without it.
   }
 }
 
-function loadPlace() {
+function loadLast() {
   try {
     return JSON.parse(localStorage.getItem(STORAGE_KEY));
   } catch {
     return null;
   }
+}
+
+function fillCountries() {
+  const options = Object.keys(CAPITALS)
+    .map((code) => new Option(countryNames.of(code), code))
+    .sort((a, b) => a.text.localeCompare(b.text, "en"));
+  $("country").append(...options);
 }
 
 async function show(choosePlace) {
@@ -209,13 +233,13 @@ async function show(choosePlace) {
     renderNow(place, forecast.current);
     renderDays(forecast.daily);
     renderOthers(places, place);
-    savePlace(place);
+    saveLast(place);
     $("status").textContent = "";
     $("report").hidden = false;
   } catch (error) {
     if (request !== latestRequest) return;
     if (error instanceof NotFoundError) {
-      $("status").textContent = `No place called “${error.message}” was found. Check the spelling, or try a larger city nearby.`;
+      $("status").textContent = error.message;
     } else {
       console.error(error);
       $("status").textContent = "The forecast couldn’t be loaded. Check your connection and try again in a minute.";
@@ -223,18 +247,33 @@ async function show(choosePlace) {
   }
 }
 
+fillCountries();
+
+// A city from the previous country would rarely be found in the new one.
+$("country").addEventListener("change", () => {
+  $("city").value = "";
+});
+
 $("search").addEventListener("submit", (event) => {
   event.preventDefault();
-  const name = $("city").value.trim();
-  if (name.length < 2) return;
+  const country = $("country").value;
+  const city = $("city").value.trim();
+  if (!city && !country) {
+    latestRequest++;
+    $("report").hidden = true;
+    $("status").textContent = "Choose a country or enter a city first.";
+    return;
+  }
   show(async () => {
-    const places = await findPlaces(name);
+    if (!city) return { place: capitalOf(country), places: [] };
+    const places = await findPlaces(city, country);
     return { place: places[0], places };
   });
 });
 
-const saved = loadPlace();
-if (saved) {
-  $("city").value = saved.name;
-  show(async () => ({ place: saved, places: [] }));
+const last = loadLast();
+if (last) {
+  $("country").value = last.country;
+  $("city").value = last.city;
+  show(async () => ({ place: last.place, places: [] }));
 }

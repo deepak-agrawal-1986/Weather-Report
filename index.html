@@ -3,25 +3,33 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Current weather and a 7-day forecast for any city.">
+  <meta name="description" content="Current weather and a 7-day forecast for any country or city.">
   <title>Weather Report</title>
   <link rel="stylesheet" href="style.css">
+  <script src="countries.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
   <header>
     <h1>Weather Report</h1>
     <form id="search" role="search">
-      <label for="city">City or postal code</label>
-      <div class="field">
-        <input id="city" name="city" type="search" autocomplete="off" required minlength="2" maxlength="100">
-        <button type="submit">Show forecast</button>
+      <div>
+        <label for="country">Country</label>
+        <select id="country" name="country">
+          <option value="">Any country</option>
+        </select>
       </div>
+      <div>
+        <label for="city">City or postal code</label>
+        <input id="city" name="city" type="search" autocomplete="off" minlength="2" maxlength="100" aria-describedby="hint">
+      </div>
+      <button type="submit">Show forecast</button>
+      <p id="hint">Leave the city empty to see the country’s capital.</p>
     </form>
   </header>
 
   <main>
-    <p id="status" role="status">Search for a city to see its forecast.</p>
+    <p id="status" role="status">Choose a country or enter a city to see the forecast.</p>
 
     <div id="report" hidden>
       <section aria-labelledby="place">

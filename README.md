@@ -1,6 +1,6 @@
 # Weather Report
 
-A web page that shows the current weather and a 7-day forecast for any city.
+A web page that shows the current weather and a 7-day forecast for any country or city. Choose a country to see its capital, add a city to see that city, or search for a city on its own.
 
 ## Run it
 
@@ -18,4 +18,4 @@ The browser asks [Open-Meteo](https://open-meteo.com/) for the forecast directly
 
 The page must keep the Open-Meteo link in its footer, because the [data licence](https://open-meteo.com/en/licence) requires it.
 
-The last city you looked up is remembered in your browser.
+The last place you looked up is remembered in your browser.

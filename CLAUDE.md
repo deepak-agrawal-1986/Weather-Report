@@ -1,6 +1,6 @@
 # Weather Report
 
-A static web page that shows the current weather and a 7-day forecast for a city. Plain HTML, CSS and JavaScript: no framework, no dependencies, no build step, no server.
+A static web page that shows the current weather and a 7-day forecast for a country or city. Plain HTML, CSS and JavaScript: no framework, no dependencies, no build step, no server.
 
 ## Run
 
@@ -14,13 +14,14 @@ Open <http://localhost:8000>. There is no test suite or linter, so check changes
 
 - `index.html`: the page structure. `app.js` fills in the elements by `id`.
 - `app.js`: city search, forecast request, rendering, and the WMO weather code table with its icons.
+- `countries.js`: the country list, with each capital and its location. A country with no city entered shows its capital. Country names come from the browser (`Intl.DisplayNames`).
 - `style.css`: light and dark colors are variables at the top. The phone layout is the media query at the end.
 
 ## Data
 
 The browser calls Open-Meteo directly, with no API key:
 
-- City search: `https://geocoding-api.open-meteo.com/v1/search` ([docs](https://open-meteo.com/en/docs/geocoding-api)). When nothing matches, the response has no `results` field.
+- City search: `https://geocoding-api.open-meteo.com/v1/search` ([docs](https://open-meteo.com/en/docs/geocoding-api)). When nothing matches, the response has no `results` field. `countryCode` limits the search to one country.
 - Forecast: `https://api.open-meteo.com/v1/forecast` ([docs](https://open-meteo.com/en/docs))
 
 A cloud environment has to allow both hosts before live requests work.
@@ -38,7 +39,9 @@ A cloud environment has to allow both hosts before live requests work.
 
 Look at the page at about 360px and 900px wide, in light and dark mode, and try:
 
+- a country with no city (India shows New Delhi)
+- a city in the wrong country (Mumbai in Japan)
 - a city with several matches (London), then one of the other matches
 - a name that doesn't exist (Zzzzqqq)
 - a failed request, for example with the network turned off in the browser's developer tools
-- a reload, which should show the last city again
+- a reload, which should show the last country and city again
